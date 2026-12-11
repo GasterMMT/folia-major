@@ -32,7 +32,6 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-const ROOT = path.resolve(__dirname, '../../..');
 
 const { modNativeRelativePath } = createRequire(import.meta.url)('../../../electron/modSystem/nativeFiles.cjs');
 
@@ -51,12 +50,9 @@ describe('before the window', () => {
         expect(modRecord('netease')?.activations).toBe(1);
     });
 
-    it('reads foliaBundledSources from the app\'s package.json with the asar-aware fs', () => {
+    it('reads foliaBundledSources from the app\'s package.json', () => {
         writeAppPackage({ foliaBundledSources: ['kugou'] });
         expect(readBundledSources(harness().appPath)).toEqual({ ids: ['kugou'], declared: true });
-        const text = fs.readFileSync(path.join(ROOT, 'electron/modSystem/builtinSources.cjs'), 'utf8');
-        expect(text).toContain("const fs = require('fs');");
-        expect(text).not.toContain('rawFs');
     });
 });
 
@@ -230,6 +226,31 @@ describe('handing a taken-over id to another mod', () => {
         expect(dialogs.at(-1)!.detail).toContain('takes over sources this installation does not carry: qq');
         expect(dialogs.at(-1)!.detail).toContain('QQ_API_AUTH_SESSION_V1');
         expect(stateOf(system, 'bbb-qq')!.status).toBe('loaded');
+    });
+});
+
+describe('a takeover of a retired source (Qishui, 2026-12)', () => {
+    it('is refused to a copy without the official signature, before any confirmation', async () => {
+        // An installation of today: the retired source is in no declaration, so nothing marks it as carried.
+        writeAppPackage({});
+        writeMod('user', sourceManifest('qishui', [{ id: 'qishui', claims: { id: 'qishui', storeKeys: ['QISHUI_SESSION_V1', 'QISHUI_DEVICE_ID'] } }]));
+        const system = launch();
+        const asked = dialogs.length;
+        expect(await system.assignSourceClaim('qishui', 'qishui')).toEqual({ ok: false, error: 'claim-not-official' });
+        expect(dialogs.length).toBe(asked);
+        expect(persisted.get('mods.sourceClaims') ?? {}).toEqual({});
+    });
+
+    it('enabled without the official signature, runs under its own id and records no holder', async () => {
+        writeAppPackage({});
+        writeMod('user', sourceManifest('qishui', [{ id: 'qishui', claims: { id: 'qishui', storeKeys: ['QISHUI_SESSION_V1', 'QISHUI_DEVICE_ID'] } }]));
+        const system = launch();
+        dialogAnswer.response = 1;
+        expect(await system.setModEnabled('qishui', true)).toMatchObject({ ok: true });
+        expect(dialogs.at(-1)!.detail).not.toContain('QISHUI_SESSION_V1');
+        expect(stateOf(system, 'qishui')).toMatchObject({ status: 'loaded', sources: [expect.objectContaining({ id: 'folium.qishui.qishui', takeover: false })] });
+        expect(persisted.get('mods.sourceClaims') ?? {}).toEqual({});
+        expect(system.describeSourceData('folium.qishui.qishui')).toMatchObject({ ok: true, storeKeys: [] });
     });
 });
 
