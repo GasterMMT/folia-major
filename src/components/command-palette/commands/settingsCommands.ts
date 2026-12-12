@@ -155,7 +155,10 @@ export const settingsCommands: CommandPaletteCommand[] = [
     createSettingsAnchorCommand('settings-grid-action-button', 'Grid action button', 'Jump to what the grid action button slides to', ['grid button', 'action button', '海报墙按钮'], 'gridActionButton', GRID_ONLY),
     createSettingsCommand('settings-playback', 'Playback settings', 'Open playback behavior settings', ['playback', '播放', '播放设置'], 'options', 'playback'),
     createSettingsAnchorCommand('settings-queue-behavior', 'Queue behavior', 'Jump to how the play queue is built and kept', ['queue settings', 'queue behaviour', '队列行为'], 'queueSettings'),
-    createSettingsAnchorCommand('settings-netease-scrobble', 'NetEase listening report', 'Jump to whether finished plays are reported to NetEase Cloud Music', ['scrobble', 'netease scrobble', 'listening report', 'play count', '听歌打卡', '打卡', '听歌排行'], 'scrobbleSettings'),
+    createSettingsAnchorCommand('settings-netease-scrobble', 'NetEase listening report', 'Jump to whether finished plays are reported to NetEase Cloud Music', ['scrobble', 'netease scrobble', 'listening report', 'play count', '听歌打卡', '打卡', '听歌排行'], 'scrobbleSettings', {
+        // The row it lands on is drawn only while a source takes listening reports.
+        isAvailable: context => context?.settings.offersPlaybackReport() ?? true,
+    }),
     createToggleCommand(
         'netease-scrobble-toggle',
         'settings',
@@ -664,6 +667,18 @@ export const settingsCommands: CommandPaletteCommand[] = [
         ],
         'bottomUiSettings',
     ),
+    defineCommand({
+        id: 'settings-visualizer-background',
+        group: 'settings',
+        title: 'Background settings',
+        description: 'Open the background page of the lyric style window: the background type and its effect settings',
+        keywords: ['background effect', 'wallpaper settings', '背景效果', '漫游背景设置', '字符画设置'],
+        settingsTarget: { subview: 'visualizer' },
+        execute: (_input, context) => {
+            context.settings.openSettings('options', 'visualizer', 'background');
+            return true;
+        },
+    }),
     createSettingsCommand('settings-visualizer', 'Visualizer settings', 'Open lyrics animation workbench', ['visualizer workbench', '可视化', '歌词动画', 'donghua'], 'options', 'visualizer'),
     createSettingsCommand('settings-theme-park', 'Color', 'Open theme editor', ['theme park', 'theme', '配色', '主题', '主题公园', '主题乐园'], 'options', 'themePark', { executeShortcut: 't' }),
     createSettingsCommand('settings-global-lyric-offset', 'Global timing offset', 'Calibrate lyric timing against Bluetooth or device audio latency', ['lyric delay', 'audio latency', 'bluetooth delay', 'sync lyrics', '全局时间偏移', '歌词延迟', '音画同步', '蓝牙延迟'], 'options', 'globalLyricOffset'),
