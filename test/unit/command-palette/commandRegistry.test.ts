@@ -70,6 +70,12 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             runAutoMatchBestLyric: vi.fn(async () => true),
             toggleCurrentSongPureMusicMark: vi.fn(async () => true),
             canToggleCurrentSongPureMusicMark: true,
+            canEditCurrentLocalSong: true,
+            canRestoreCurrentLocalSong: () => true,
+            openCurrentLocalSongEditor: vi.fn(() => true),
+            restoreCurrentLocalSongToFileMetadata: vi.fn(async () => true),
+            canOpenLyricMatch: true,
+            openLyricMatch: vi.fn(() => true),
             isHifiRoute: () => false,
             openHifiSignalPath: vi.fn(),
         },
@@ -168,11 +174,16 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleHideCursorWhenIdle: vi.fn(),
             canAutoScanLocalLibrary: vi.fn(() => false),
             toggleLocalLibraryAutoScan: vi.fn(),
+            toggleLocalLibraryAutoMatch: vi.fn(),
+            canFillMissingLocalMetadata: vi.fn(() => true),
+            fillMissingLocalMetadata: vi.fn(async () => 0),
+            requestRestoreLocalMetadata: vi.fn(),
             canReportPlayback: vi.fn(() => false),
             offersPlaybackReport: vi.fn(() => true),
             togglePlaybackReport: vi.fn(),
             toggleAutoAiLyricSegmentation: vi.fn(),
             toggleKeepProviderWordTiming: vi.fn(),
+            toggleLyricFallback: vi.fn(),
             voiceInputPauseSupported: false,
             modSystemEnabled: false,
             toggleVoiceInputPause: vi.fn(),
@@ -545,7 +556,7 @@ describe('command palette registry', () => {
         expect(scene.command.id).toBe('visualizer-nebbia-behind-cycle');
         expect(scene.command.execute(scene.input, context)).toBe(true);
         expect(context.visualizer.cycleNebbiaBehind).toHaveBeenCalled();
-        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium' });
+        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium', channel: 'setting:nebbia_tuning:behind' });
 
         const [glass] = getCommandPaletteMatches('glass style', context);
         expect(glass.command.id).toBe('visualizer-nebbia-glass-cycle');
